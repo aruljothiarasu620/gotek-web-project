@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
-const SQLiteStore = require('connect-sqlite3')(session);
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -19,9 +18,17 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Session store (SQLite-backed so sessions persist across restarts)
+// Session store:
+//   - On Vercel (serverless): use in-memory store (no file system access)
+//   - Locally: use SQLite-backed store for persistence across restarts
+let sessionStore;
+if (!process.env.VERCEL) {
+  const SQLiteStore = require('connect-sqlite3')(session);
+  sessionStore = new SQLiteStore({ db: 'sessions.db', dir: './database' });
+}
+
 app.use(session({
-  store: new SQLiteStore({ db: 'sessions.db', dir: './database' }),
+  store: sessionStore, // undefined = default MemoryStore on Vercel
   secret: process.env.SESSION_SECRET || 'justlanyards_secret',
   resave: false,
   saveUninitialized: true,

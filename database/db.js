@@ -3,12 +3,24 @@ const path = require('path');
 const fs = require('fs');
 
 const DB_DIR = path.join(__dirname);
-let DB_PATH = path.join(DB_DIR, 'lanyards.db');
+const SOURCE_DB_PATH = path.join(DB_DIR, 'lanyards.db');
+let DB_PATH = SOURCE_DB_PATH;
 
-// Vercel read-only environment adjustment: Use /tmp for ephemeral storage if needed
+// Vercel: /tmp is the only writable directory in serverless functions.
+// We copy the bundled lanyards.db (read-only deployment) to /tmp so
+// the app can read AND write (cart, orders, sessions, etc.)
 if (process.env.VERCEL) {
   DB_PATH = path.join('/tmp', 'lanyards.db');
-  console.log('Running on Vercel: Using ephemeral database at /tmp/lanyards.db');
+  if (!fs.existsSync(DB_PATH)) {
+    try {
+      fs.copyFileSync(SOURCE_DB_PATH, DB_PATH);
+      console.log('Vercel: Copied database from bundle to /tmp/lanyards.db');
+    } catch (e) {
+      console.error('Vercel: Failed to copy database:', e.message);
+    }
+  } else {
+    console.log('Vercel: Using existing database at /tmp/lanyards.db');
+  }
 }
 
 const db = new sqlite3.Database(DB_PATH, (err) => {
