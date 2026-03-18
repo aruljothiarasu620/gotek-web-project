@@ -87,9 +87,14 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error.' });
 });
 
-// ── Start server ───────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`\n🚀 Just Lanyards server running at http://localhost:${PORT}`);
-  console.log(`   Admin panel: http://localhost:${PORT}/admin`);
-  console.log(`   API base:    http://localhost:${PORT}/api\n`);
-});
+// ── Start server (Only if NOT running on Vercel/Production) ──
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Just Lanyards server running at http://localhost:${PORT}`);
+    console.log(`   Admin panel: http://localhost:${PORT}/admin`);
+    console.log(`   API base:    http://localhost:${PORT}/api\n`);
+  });
+}
+
+// Export the app for Vercel
+module.exports = app;

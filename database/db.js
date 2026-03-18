@@ -2,7 +2,14 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
-const DB_PATH = path.join(__dirname, 'lanyards.db');
+const DB_DIR = path.join(__dirname);
+let DB_PATH = path.join(DB_DIR, 'lanyards.db');
+
+// Vercel read-only environment adjustment: Use /tmp for ephemeral storage if needed
+if (process.env.VERCEL) {
+  DB_PATH = path.join('/tmp', 'lanyards.db');
+  console.log('Running on Vercel: Using ephemeral database at /tmp/lanyards.db');
+}
 
 const db = new sqlite3.Database(DB_PATH, (err) => {
   if (err) {
